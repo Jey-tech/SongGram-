@@ -3,22 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SongGram</title>
+    <title>SongGram 2026</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        /* اینجا کدهای CSS رو پیست کن */
         :root {
-            --tg-bg: #17212b;
-            --tg-secondary-bg: #232e3c;
+            --tg-bg: #0e1117;
+            --tg-secondary-bg: rgba(255, 255, 255, 0.05);
             --tg-text: #ffffff;
             --tg-hint: #8e9297;
-            --tg-button: #2a9df4;
-            --tg-button-hover: #1e7ac4;
+            --tg-accent: #2ea6ff;
+            --tg-gradient: linear-gradient(135deg, #2ea6ff, #7a5cff);
         }
 
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            margin: 0;
-            padding: 0;
             background-color: var(--tg-bg);
             color: var(--tg-text);
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -26,6 +25,7 @@
             display: flex;
             flex-direction: column;
             direction: rtl;
+            overflow: hidden;
         }
 
         /* هدر */
@@ -33,188 +33,243 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px;
-            font-size: 18px;
-            font-weight: bold;
-            background-color: var(--tg-bg);
+            padding: 20px;
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(to bottom, rgba(14,17,23,0.9), transparent);
+            z-index: 10;
+        }
+        .header span { background: var(--tg-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* کانتینر اصلی */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 100px;
         }
 
-        /* کاور آهنگ */
-        .cover-container {
-            flex: 1;
+        /* کارت‌های شیشه‌ای */
+        .glass-card {
+            background: var(--tg-secondary-bg);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        /* آهنگ در حال پخش */
+        .now-playing {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 20px;
+            text-align: center;
         }
-
-        .cover-image {
-            width: 250px;
-            height: 250px;
-            border-radius: 50%;
-            background-color: var(--tg-secondary-bg);
+        
+        .cover-art {
+            width: 220px;
+            height: 220px;
+            border-radius: 30px;
+            background: var(--tg-gradient);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-            margin-bottom: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(46, 166, 255, 0.3);
         }
+        .cover-art svg { width: 80px; height: 80px; fill: white; }
 
-        .cover-image svg {
-            width: 80px;
-            height: 80px;
-            fill: var(--tg-hint);
-        }
-
-        .song-title {
-            font-size: 22px;
-            font-weight: bold;
-            margin-bottom: 4px;
-            text-align: center;
-        }
-
-        .song-artist {
-            font-size: 16px;
-            color: var(--tg-hint);
-            text-align: center;
-            margin-bottom: 24px;
-        }
-
-        /* نوار پیشرفت */
-        .progress-container {
-            width: 100%;
-            max-width: 320px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 12px;
-            color: var(--tg-hint);
-            margin-bottom: 24px;
-        }
+        .song-title { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .song-artist { font-size: 16px; color: var(--tg-hint); margin-bottom: 25px; }
 
         .progress-bar {
-            flex: 1;
-            height: 4px;
-            background-color: var(--tg-secondary-bg);
-            border-radius: 2px;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-bottom: 30px;
             position: relative;
-            cursor: pointer;
         }
-
         .progress-fill {
-            width: 30%; /* برای تست */
+            width: 45%;
             height: 100%;
-            background-color: var(--tg-text);
-            border-radius: 2px;
+            background: var(--tg-gradient);
+            border-radius: 3px;
+            position: absolute;
+            right: 0; /* چون راست‌چین است */
         }
 
-        /* کنترل‌ها */
         .controls {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 24px;
-            margin-bottom: 30px;
+            gap: 30px;
         }
-
         .control-btn {
-            background: none;
-            border: none;
-            cursor: pointer;
-            color: var(--tg-text);
-            padding: 10px;
+            background: none; border: none; color: white; cursor: pointer;
         }
-
-        .control-btn svg {
-            width: 24px;
-            height: 24px;
-            fill: currentColor;
-        }
-
+        .control-btn svg { width: 28px; height: 28px; fill: currentColor; }
         .play-btn {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background-color: var(--tg-button);
+            width: 70px; height: 70px; border-radius: 50%;
+            background: var(--tg-gradient);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 20px rgba(122, 92, 255, 0.4);
+        }
+        .play-btn svg { width: 32px; height: 32px; margin-right: -4px; }
+
+        /* استایل تسک‌ها */
+        .task-item {
             display: flex;
             align-items: center;
-            justify-content: center;
-            color: white;
+            justify-content: space-between;
+            padding: 15px;
+            background: var(--tg-secondary-bg);
+            border-radius: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
         }
-
-        .play-btn svg {
-            width: 28px;
-            height: 28px;
-            margin-right: -4px;
+        .task-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-left: 15px; }
+        .task-info { flex: 1; }
+        .task-name { font-weight: 600; font-size: 15px; }
+        .task-reward { color: #00e676; font-size: 13px; font-weight: bold; }
+        .task-btn {
+            background: var(--tg-accent); color: white; border: none;
+            padding: 8px 16px; border-radius: 20px; font-weight: bold;
+            cursor: pointer;
         }
 
         /* نوار پایین */
         .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
             display: flex;
             justify-content: space-around;
-            padding: 12px 0;
-            background-color: var(--tg-secondary-bg);
-            border-top: 1px solid rgba(255,255,255,0.05);
+            padding: 15px 10px;
+            background: rgba(14, 17, 23, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            z-index: 100;
         }
-
         .nav-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            color: var(--tg-hint);
-            font-size: 11px;
-            cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            color: var(--tg-hint); font-size: 11px; cursor: pointer; transition: 0.3s;
         }
-
-        .nav-item.active {
-            color: var(--tg-text);
-        }
-
-        .nav-item svg {
-            width: 22px;
-            height: 22px;
-            fill: currentColor;
-        }
+        .nav-item.active { color: var(--tg-accent); transform: translateY(-3px); }
+        .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
     </style>
 </head>
 <body>
     <div class="header">
         <span>SONGGRAM</span>
+        <span style="font-size: 14px; background: none; -webkit-text-fill-color: white;">🔥 نسخه ۲.۰</span>
     </div>
 
-    <div class="cover-container">
-        <div class="cover-image">
-            <!-- آیکون نت موزیک -->
-            <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+    <!-- تب خانه (موزیک) -->
+    <div class="content" id="tab-home">
+        <div class="glass-card now-playing">
+            <div class="cover-art">
+                <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-title">Blinding Lights</div>
+            <div class="song-artist">The Weeknd</div>
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+            <div class="controls">
+                <button class="control-btn"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+                <button class="control-btn play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+                <button class="control-btn"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+            </div>
         </div>
         
-        <div class="song-title">Blinding Lights</div>
-        <div class="song-artist">The Weeknd</div>
-
-        <div class="progress-container">
-            <span>0:00</span>
-            <div class="progress-bar"><div class="progress-fill"></div></div>
-            <span>3:20</span>
-        </div>
-
-        <div class="controls">
-            <button class="control-btn"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
-            <button class="control-btn play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-            <button class="control-btn"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+        <h3 style="margin-bottom: 15px; font-size: 18px;">🔥 آهنگ‌های ترند</h3>
+        <div class="glass-card" style="padding: 10px;">
+            <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                <div style="width: 50px; height: 50px; border-radius: 10px; background: #333; margin-left: 15px;"></div>
+                <div><div style="font-weight: bold;">New Song 1</div><div style="color: var(--tg-hint); font-size: 12px;">Artist Name</div></div>
+            </div>
+            <div style="display: flex; align-items: center;">
+                <div style="width: 50px; height: 50px; border-radius: 10px; background: #333; margin-left: 15px;"></div>
+                <div><div style="font-weight: bold;">New Song 2</div><div style="color: var(--tg-hint); font-size: 12px;">Artist Name</div></div>
+            </div>
         </div>
     </div>
 
+    <!-- تب تسک‌ها (مخفی شده به صورت پیش‌فرض) -->
+    <div class="content" id="tab-tasks" style="display: none;">
+        <h3 style="margin-bottom: 15px; font-size: 18px;">📋 تسک‌های روزانه (Daily)</h3>
+        
+        <!-- تسک یوتیوب -->
+        <div class="task-item">
+            <div style="display: flex; align-items: center;">
+                <div class="task-icon" style="background: #ff0000;">
+                    <svg viewBox="0 0 24 24" style="fill:white; width:20px;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                </div>
+                <div class="task-info">
+                    <div class="task-name">سابسکرایب کانال یوتیوب</div>
+                    <div class="task-reward">+۵۰۰ توکن سونگ</div>
+                </div>
+            </div>
+            <button class="task-btn">شروع</button>
+        </div>
+
+        <!-- تسک اینستاگرام -->
+        <div class="task-item">
+            <div style="display: flex; align-items: center;">
+                <div class="task-icon" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);">
+                    <svg viewBox="0 0 24 24" style="fill:white; width:20px;"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                </div>
+                <div class="task-info">
+                    <div class="task-name">فالو اینستاگرام</div>
+                    <div class="task-reward">+۳۰۰ توکن سونگ</div>
+                </div>
+            </div>
+            <button class="task-btn">شروع</button>
+        </div>
+    </div>
+
+    <!-- تب پروفایل (مخفی شده) -->
+    <div class="content" id="tab-profile" style="display: none; text-align: center;">
+        <div style="width: 100px; height: 100px; border-radius: 50%; background: var(--tg-gradient); margin: 20px auto;"></div>
+        <h2 style="margin-bottom: 5px;">کاربر سونگ‌گرام</h2>
+        <p style="color: var(--tg-hint); margin-bottom: 20px;">@username</p>
+        
+        <div class="glass-card">
+            <h3 style="color: var(--tg-hint); font-size: 14px; margin-bottom: 10px;">موجودی توکن شما</h3>
+            <div style="font-size: 40px; font-weight: 900; color: #00e676;">۵,۰۰۰ <span style="font-size: 20px;">SONG</span></div>
+        </div>
+    </div>
+
+    <!-- نوار پایین -->
     <div class="bottom-nav">
-        <div class="nav-item active">
+        <div class="nav-item active" onclick="switchTab('home')">
             <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
             <span>خانه</span>
         </div>
-        <div class="nav-item">
+        <div class="nav-item" onclick="switchTab('tasks')">
+            <svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            <span>تسک‌ها</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('profile')">
             <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             <span>پروفایل</span>
         </div>
     </div>
+
+    <script>
+        function switchTab(tabName) {
+            // مخفی کردن همه تب‌ها
+            document.getElementById('tab-home').style.display = 'none';
+            document.getElementById('tab-tasks').style.display = 'none';
+            document.getElementById('tab-profile').style.display = 'none';
+
+            // نمایش تب انتخاب شده
+            document.getElementById('tab-' + tabName).style.display = 'block';
+
+            // تغییر رنگ آیکون فعال
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+    </script>
 </body>
 </html>
