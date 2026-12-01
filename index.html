@@ -129,7 +129,7 @@
         .action-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: 0.2s; }
         .action-btn:active { transform: scale(0.95); }
 
-        /* Profile Tab (Palace Style) */
+        /* Profile Tab */
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .profile-top h2 { font-size: 22px; font-weight: 800; }
         .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
@@ -227,7 +227,6 @@
             
             <h3 style="margin-bottom: 15px; font-size: 18px; font-weight: 700;">Trending Now</h3>
             <div id="trendingList">
-                <!-- دیتاهای ترند از API اینجا لود میشن -->
                 <div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px;">Loading...</div>
             </div>
         </div>
@@ -254,7 +253,6 @@
         <div id="tab-playlist" class="tab-content">
             <h3 style="margin-bottom: 20px; font-size: 22px; font-weight: 800;">Your Playlist</h3>
             <div id="userPlaylistList">
-                <!-- آهنگ‌های کاربر از دیتابیس اینجا لود میشن -->
                 <div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">Send an MP3 to the bot to add it here!</div>
             </div>
         </div>
@@ -362,8 +360,8 @@
     </div>
 
     <script>
-        // آدرس API لوکال ما (بعداً این رو به هاست آنلاین تغییر میدیم)
-        const API_URL = "http://127.0.0.1:8000";
+        // 🔴 لینک API شما
+        const API_URL = "https://songgram-apii.onrender.com";
         
         let currentPlaylist = [];
         let currentIndex = 0;
@@ -482,7 +480,6 @@
 
         function toggleRepeat() {
             isRepeat = !isRepeat;
-            // اضافه کردن افکت بصری به دکمه (اختیاری)
             alert("Repeat mode: " + (isRepeat ? "ON" : "OFF"));
         }
 
@@ -492,7 +489,6 @@
             document.getElementById('currentArtist').innerText = song.artist;
         }
 
-        // هندل کردن تکرار (وقتی آهنگ تموم میشه)
         audio.addEventListener('ended', () => {
             if (isRepeat) {
                 audio.currentTime = 0;
@@ -502,7 +498,6 @@
             }
         });
 
-        // آپدیت نوار پیشرفت
         audio.addEventListener('timeupdate', () => {
             if (!audio.duration) return;
             const percent = (audio.currentTime / audio.duration) * 100;
@@ -542,20 +537,60 @@
             document.getElementById('defaultCategories').style.display = 'none';
             document.getElementById('searchResults').innerHTML = '<div style="text-align:center; padding:20px;">Loading category...</div>';
             
-            // برای سادگی، فعلاً اسم دسته بندی رو سرچ میکنیم
             fetch(`${API_URL}/search?q=${encodeURIComponent(category)}`)
                 .then(res => res.json())
                 .then(data => renderList(data.results, 'searchResults'))
                 .catch(e => console.error(e));
         }
 
+        // --- لود پلی‌لیست شخصی ---
+        async function loadUserPlaylist(userId) {
+            try {
+                const res = await fetch(`${API_URL}/user_playlist?user_id=${userId}`);
+                const data = await res.json();
+                
+                const playlistContainer = document.getElementById('userPlaylistList');
+                if (data.results.length === 0) {
+                    playlistContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">You have no songs yet. Send an MP3 to the bot!</div>';
+                    return;
+                }
+                
+                playlistContainer.innerHTML = '';
+                data.results.forEach((song, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    // برای پخش آهنگ‌های تلگرامی فعلاً کاری نمی‌کنیم
+                    div.innerHTML = `
+                        <div class="item-info">
+                            <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
+                            <div class="item-details">
+                                <span class="item-name">${song.title}</span>
+                                <span class="item-sub">Telegram Audio</span>
+                            </div>
+                        </div>
+                        <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
+                    `;
+                    playlistContainer.appendChild(div);
+                });
+            } catch (e) { 
+                console.error("Error loading user playlist:", e);
+            }
+        }
+
         // اجرای اولیه
         window.onload = () => {
-            loadTrending();
-            // گسترش مینی اپ به کل صفحه
             if (window.Telegram && window.Telegram.WebApp) {
                 window.Telegram.WebApp.expand();
             }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const userId = urlParams.get('user_id');
+            
+            if (userId) {
+                loadUserPlaylist(userId);
+            }
+            
+            loadTrending();
         };
     </script>
 </body>
