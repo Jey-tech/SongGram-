@@ -16,7 +16,6 @@
             --accent: #0098ea;
             --accent-gradient: linear-gradient(135deg, #0098ea, #00c6ff);
             --success: #00e676;
-            --danger: #ff4a4a;
             --purple: #8a5cf6;
         }
 
@@ -101,7 +100,7 @@
         .action-btn:active { transform: scale(0.95); }
         .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
 
-        /* Profile (Ton Keeper Style) */
+        /* Profile */
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .profile-top h2 { font-size: 22px; font-weight: 800; }
         .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
@@ -562,6 +561,7 @@
                 window.Telegram.WebApp.expand();
             }
             
+            // 🔴 استخراج user_id از URL
             const urlParams = new URLSearchParams(window.location.search);
             currentUserId = urlParams.get('user_id');
             
