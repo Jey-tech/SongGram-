@@ -99,6 +99,7 @@
         .task-reward { color: var(--success); font-size: 13px; font-weight: 600; }
         .action-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: 0.2s; }
         .action-btn:active { transform: scale(0.95); }
+        .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
 
         /* Profile (Ton Keeper Style) */
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
@@ -215,14 +216,14 @@
                         <div class="task-icon" style="background: #ff0000;"><svg viewBox="0 0 24 24" style="fill:white; width:24px;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg></div>
                         <div class="item-details"><span class="item-name">Subscribe on YouTube</span><span class="task-reward">+500 SONG</span></div>
                     </div>
-                    <button class="action-btn">Start</button>
+                    <button class="action-btn" data-task="youtube" onclick="startTask('youtube', 500)">Start</button>
                 </div>
                 <div class="task-card">
                     <div class="task-left">
                         <div class="task-icon" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);"><svg viewBox="0 0 24 24" style="fill:white; width:24px;"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></div>
                         <div class="item-details"><span class="item-name">Follow on Instagram</span><span class="task-reward">+300 SONG</span></div>
                     </div>
-                    <button class="action-btn">Start</button>
+                    <button class="action-btn" data-task="instagram" onclick="startTask('instagram', 300)">Start</button>
                 </div>
             </div>
         </div>
@@ -241,7 +242,7 @@
                     </div>
                 </div>
                 <div class="wallet-card">
-                    <div class="wallet-top"><span>⚡ 1120</span></div>
+                    <div class="wallet-top"><span id="profileBalance">⚡ 0</span></div>
                     <div class="wallet-bottom"><span>💎 0.00</span></div>
                 </div>
             </div>
@@ -305,6 +306,7 @@
         let currentIndex = 0;
         let isPlaying = false;
         let isRepeat = false;
+        let currentUserId = null;
 
         const audio = document.getElementById('audioPlayer');
 
@@ -481,10 +483,93 @@
                 .catch(e => console.error(e));
         }
 
+        // پروفایل و تسک‌ها
+        async function loadProfile(userId) {
+            try {
+                const res = await fetch(`${API_URL}/user_profile?user_id=${userId}`);
+                const data = await res.json();
+                
+                document.getElementById('profileBalance').innerText = `⚡ ${data.balance}`;
+                
+                data.completed_tasks.forEach(taskId => {
+                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
+                    if (taskBtn) {
+                        taskBtn.innerText = "Done ✅";
+                        taskBtn.disabled = true;
+                    }
+                });
+            } catch (e) { console.error("Error loading profile:", e); }
+        }
+
+        async function startTask(taskId, reward) {
+            if (!currentUserId) {
+                alert("Please open the mini app via the bot first.");
+                return;
+            }
+            
+            if (taskId === 'youtube') window.open('https://youtube.com', '_blank');
+            else if (taskId === 'instagram') window.open('https://instagram.com', '_blank');
+            
+            try {
+                const res = await fetch(`${API_URL}/complete_task?user_id=${currentUserId}&task_id=${taskId}&reward=${reward}`, { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    document.getElementById('profileBalance').innerText = `⚡ ${data.new_balance}`;
+                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
+                    if (taskBtn) {
+                        taskBtn.innerText = "Done ✅";
+                        taskBtn.disabled = true;
+                    }
+                }
+            } catch (e) { console.error("Error completing task:", e); }
+        }
+
+        async function loadUserPlaylist(userId) {
+            try {
+                const res = await fetch(`${API_URL}/user_playlist?user_id=${userId}`);
+                const data = await res.json();
+                
+                const playlistContainer = document.getElementById('userPlaylistList');
+                if (data.results.length === 0) {
+                    playlistContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">You have no songs yet. Send an MP3 to the bot!</div>';
+                    return;
+                }
+                
+                playlistContainer.innerHTML = '';
+                data.results.forEach((song, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    div.innerHTML = `
+                        <div class="item-info">
+                            <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
+                            <div class="item-details">
+                                <span class="item-name">${song.title}</span>
+                                <span class="item-sub">Telegram Audio</span>
+                            </div>
+                        </div>
+                        <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
+                    `;
+                    playlistContainer.appendChild(div);
+                });
+            } catch (e) { 
+                console.error("Error loading user playlist:", e);
+            }
+        }
+
         window.onload = () => {
             if (window.Telegram && window.Telegram.WebApp) {
                 window.Telegram.WebApp.expand();
             }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            currentUserId = urlParams.get('user_id');
+            
+            if (currentUserId) {
+                loadUserPlaylist(currentUserId);
+                loadProfile(currentUserId);
+            }
+            
             loadNewMusic();
         };
     </script>
