@@ -96,7 +96,6 @@ def handle_web_app_data(update: Update, context: CallbackContext):
                 with open(temp_file, 'wb') as f:
                     f.write(response.content)
                 with open(temp_file, 'rb') as f:
-                    # ارسال فایل به صورت Audio برای اینکه قابل فوروارد باشه
                     update.message.reply_audio(f, title=title)
                 os.remove(temp_file)
                 status_msg.delete()
@@ -107,7 +106,6 @@ def handle_web_app_data(update: Update, context: CallbackContext):
         update.message.reply_text(f"❌ Error: {e}")
 
 def main():
-    # ⚠️ پورت Hiddify
     request_kwargs = {'proxy_url': 'http://127.0.0.1:12334', 'connect_timeout': 30, 'read_timeout': 30}
     updater = Updater(BOT_TOKEN, use_context=True, request_kwargs=request_kwargs)
     dp = updater.dispatcher
