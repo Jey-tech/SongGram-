@@ -1,689 +1,125 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SongGram</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-color: #0f0f13;
-            --card-bg: #1c1c24;
-            --card-border: rgba(255, 255, 255, 0.07);
-            --text-main: #ffffff;
-            --text-muted: #9b9ba3;
-            --accent: #0098ea;
-            --accent-gradient: linear-gradient(135deg, #0098ea, #00c6ff);
-            --success: #00e676;
-            --purple: #8a5cf6;
-        }
+import logging
+import requests
+import os
+import tempfile
+import json
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Updater, CommandHandler, MessageHandler, Filters, CallbackContext
+from config import BOT_TOKEN
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            user-select: none;
-        }
+API_URL = "https://songgram-apii.onrender.com"
 
-        .header { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; z-index: 10; }
-        .header-logo { font-size: 24px; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
-        .hamburger { background: none; border: none; color: white; cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card-bg); }
-        .hamburger svg { width: 24px; height: 24px; fill: currentColor; }
+def start(update: Update, context: CallbackContext):
+    user_id = update.effective_user.id
+    mini_app_url = f"https://jey-tech.github.io/SongGram-/?user_id={user_id}"
+    keyboard = [[InlineKeyboardButton("🎵 Open SongGram", web_app={"url": mini_app_url})]]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    update.message.reply_text(
+        "🎵 Welcome to SongGram!\n\nSend me an MP3 to save it in your playlist.",
+        reply_markup=reply_markup
+    )
 
-        .side-menu { position: fixed; top: 0; right: -250px; width: 250px; height: 100vh; background: #1c1c24; border-left: 1px solid var(--card-border); transition: right 0.3s ease; z-index: 1000; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
-        .side-menu.open { right: 0; }
-        .side-menu-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 12px; background: rgba(255,255,255,0.03); cursor: pointer; font-weight: 600; }
-        .close-menu { align-self: flex-end; cursor: pointer; padding: 5px; }
+def my_playlist(update: Update, context: CallbackContext):
+    chat_id = update.effective_chat.id
+    try:
+        response = requests.get(f"{API_URL}/user_playlist?user_id={chat_id}")
+        data = response.json()
+        if not data.get('results') or len(data['results']) == 0:
+            update.message.reply_text("📭 Your playlist is empty!")
+            return
+        text = "🎧 **Your Playlist:**\n\n"
+        for i, song in enumerate(data['results'], 1):
+            text += f"{i}. {song['title']}\n"
+        update.message.reply_text(text, parse_mode='Markdown')
+    except Exception as e:
+        update.message.reply_text(f"❌ Error: {e}")
 
-        .content-container { flex: 1; overflow-y: auto; padding: 0 20px 100px 20px; }
-        .content-container::-webkit-scrollbar { display: none; }
-        .tab-content { display: none; animation: fadeIn 0.3s ease; }
-        .tab-content.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+def handle_audio(update: Update, context: CallbackContext):
+    chat_id = update.effective_chat.id
+    message = update.message
+    file_id, title = None, "Unknown Song"
 
-        .glass-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
-        .player-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 15px; }
-        .cover-art-img { width: 140px; height: 140px; border-radius: 20px; object-fit: cover; margin-bottom: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); background: #222; }
-        .song-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
-        .song-artist { font-size: 13px; color: var(--text-muted); margin-bottom: 15px; }
-        .progress-container { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 15px; }
-        .progress-bar { flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 3px; position: relative; cursor: pointer; }
-        .progress-fill { width: 0%; height: 100%; background: var(--accent); border-radius: 3px; position: absolute; left: 0; }
-        .controls-row { display: flex; align-items: center; justify-content: center; gap: 15px; width: 100%; margin-bottom: 10px; }
-        .control-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .control-btn:active { transform: scale(0.9); color: var(--text-main); }
-        .control-btn svg { width: 22px; height: 22px; fill: currentColor; }
-        .main-play-btn { width: 55px; height: 55px; border-radius: 50%; background: var(--text-main); color: var(--bg-color); box-shadow: 0 5px 15px rgba(255,255,255,0.2); }
-        .main-play-btn svg { width: 26px; height: 26px; margin-left: -2px; }
-        .extra-controls { display: flex; justify-content: space-evenly; width: 100%; margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 15px; }
-        .extra-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; }
-        .extra-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    if message.audio:
+        file_id, title = message.audio.file_id, message.audio.title or message.audio.file_name or title
+    elif message.voice:
+        file_id, title = message.voice.file_id, "Voice Message"
+    elif message.document and message.document.mime_type and message.document.mime_type.startswith('audio/'):
+        file_id, title = message.document.file_id, message.document.file_name or title
+    else:
+        return
 
-        .new-music-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
-        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 16px; background: var(--card-bg); margin-bottom: 8px; transition: 0.2s; cursor: pointer; position: relative; }
-        .list-item:active { background: rgba(255,255,255,0.08); }
-        .item-info { display: flex; align-items: center; gap: 12px; flex: 1; }
-        .item-art { width: 45px; height: 45px; border-radius: 12px; background: #2a2e3a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-        .item-art img { width: 100%; height: 100%; object-fit: cover; }
-        .item-art svg { width: 24px; height: 24px; fill: var(--text-muted); }
-        .item-details { display: flex; flex-direction: column; }
-        .item-name { font-weight: 600; font-size: 14px; }
-        .item-sub { font-size: 12px; color: var(--text-muted); }
+    status_msg = message.reply_text("⏳ Downloading audio...")
 
-        .item-actions { display: flex; align-items: center; gap: 5px; }
-        .play-icon-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center; }
-        .play-icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+    try:
+        temp_dir = tempfile.gettempdir()
+        file_path = os.path.join(temp_dir, f"{chat_id}_{title}.mp3")
+        file = context.bot.get_file(file_id)
+        file.download(file_path)
+        status_msg.edit_text("✅ Downloaded. Uploading to server...")
+
+        with open(file_path, 'rb') as f:
+            files = {'file': (f"{chat_id}_{title}.mp3", f)}
+            response = requests.post(
+                f"{API_URL}/upload_audio",
+                params={"user_id": chat_id, "title": title},
+                files=files,
+                timeout=300
+            )
+        if response.status_code == 200:
+            status_msg.edit_text(f"✅ Song «{title}» added to your playlist!")
+        else:
+            status_msg.edit_text(f"❌ Server Error: {response.status_code}")
+        os.remove(file_path)
+    except Exception as e:
+        logger.error(f"Error: {e}")
+        status_msg.edit_text(f"❌ Error: {e}")
+
+# 🔴 هندلر برای دریافت درخواست اشتراک‌گذاری از مینی‌اپ
+def handle_web_app_data(update: Update, context: CallbackContext):
+    try:
+        received_data = update.effective_message.web_app_data.data
+        logger.info(f"Received web_app_data: {received_data}")
         
-        .menu-container { position: relative; display: flex; align-items: center; }
-        .menu-btn-dots { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
-        
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 100%;
-            background: #2a2e3a;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 5px 0;
-            z-index: 100;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-            min-width: 150px;
-        }
-        .dropdown-menu.show { display: block; }
-        .dropdown-item {
-            padding: 10px 15px;
-            display: flex; align-items: center; gap: 10px;
-            cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-main);
-        }
-        .dropdown-item:hover { background: rgba(255,255,255,0.05); }
-        .dropdown-item.danger { color: #ff4a4a; }
-        .dropdown-item svg { width: 16px; height: 16px; fill: currentColor; }
-
-        .search-bar { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; margin-bottom: 20px; }
-        .search-bar input { background: none; border: none; color: white; font-size: 15px; width: 100%; outline: none; margin-left: 10px; }
-        .search-bar svg { width: 20px; height: 20px; fill: var(--text-muted); }
-        .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .category-card { height: 100px; border-radius: 15px; padding: 15px; display: flex; align-items: flex-end; font-weight: 800; font-size: 16px; cursor: pointer; position: relative; overflow: hidden; }
-        .cat-trending { background: linear-gradient(135deg, #ff416c, #ff4b2b); }
-        .cat-rap { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
-        .cat-pop { background: linear-gradient(135deg, #00b4db, #0083b0); }
-        .cat-hiphop { background: linear-gradient(135deg, #f12711, #f5af19); }
-
-        .task-card { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--card-border); }
-        .task-card:last-child { border-bottom: none; }
-        .task-left { display: flex; align-items: center; gap: 15px; }
-        .task-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-        .task-reward { color: var(--success); font-size: 13px; font-weight: 600; }
-        .action-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: 0.2s; }
-        .action-btn:active { transform: scale(0.95); }
-        .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
-
-        .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .profile-top h2 { font-size: 22px; font-weight: 800; }
-        .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
-        .profile-main-card { display: flex; gap: 10px; margin-bottom: 20px; }
-        .user-info-card { flex: 1; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 15px; display: flex; align-items: center; gap: 10px; }
-        .avatar-sm { width: 50px; height: 50px; border-radius: 12px; background: #333; object-fit: cover; }
-        .wallet-card { flex: 1; border-radius: 15px; overflow: hidden; display: flex; flex-direction: column; }
-        .wallet-top { background: var(--purple); padding: 10px 15px; font-weight: 700; font-size: 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-        .wallet-bottom { background: #1e3a5f; padding: 10px 15px; font-weight: 700; font-size: 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-        .menu-btn-row { display: flex; gap: 10px; margin-bottom: 20px; }
-        .menu-btn { flex: 1; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; cursor: pointer; }
-        .menu-btn svg { width: 18px; height: 18px; fill: var(--text-muted); }
-        .referral-section { margin-bottom: 20px; }
-        .referral-section h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
-        .referral-row { display: flex; justify-content: space-between; background: var(--card-bg); border: 1px solid var(--card-border); padding: 12px 15px; border-radius: 15px; margin-bottom: 10px; font-weight: 600; }
-        .earn-card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 15px; border-radius: 15px; margin-bottom: 10px; }
-        .earn-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
-        .earn-card .big-text { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
-        .earn-card .small-text { font-size: 12px; color: var(--text-muted); }
-        .invite-btn { width: 100%; background: var(--purple); color: white; border: none; padding: 15px; border-radius: 15px; font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1c24; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 12px 5px; z-index: 100; }
-        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; width: 20%; }
-        .nav-item.active { color: var(--accent); transform: translateY(-4px); }
-        .nav-item.active svg { fill: var(--accent); }
-        .nav-item svg { width: 24px; height: 24px; fill: var(--text-muted); transition: 0.3s; }
-    </style>
-</head>
-<body>
-
-    <audio id="audioPlayer"></audio>
-
-    <div class="header">
-        <div class="header-logo" onclick="switchTab('home', document.querySelectorAll('.nav-item')[0])">SongGram</div>
-        <button class="hamburger" onclick="toggleMenu()">
-            <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-        </button>
-    </div>
-
-    <div class="side-menu" id="sideMenu">
-        <div class="close-menu" onclick="toggleMenu()">
-            <svg viewBox="0 0 24 24" style="fill:white; width:24px;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </div>
-        <h3 style="margin-bottom: 10px;">Menu</h3>
-        <div class="side-menu-item">Settings</div>
-        <div class="side-menu-item">Help & Support</div>
-    </div>
-
-    <div class="content-container">
-        <div id="tab-home" class="tab-content active">
-            <div class="glass-card player-card">
-                <img id="currentCover" src="https://via.placeholder.com/140?text=Cover" alt="Album Art" class="cover-art-img">
-                <div id="currentTitle" class="song-title">No Song Playing</div>
-                <div id="currentArtist" class="song-artist">Select a track</div>
-                <div class="progress-container">
-                    <span id="currentTime">0:00</span>
-                    <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-                    <span id="totalTime">0:00</span>
-                </div>
-                <div class="controls-row">
-                    <button class="control-btn" onclick="playPrev()"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
-                    <button class="control-btn main-play-btn" onclick="togglePlay()">
-                        <svg id="playIcon" viewBox="0 0 24 24" class="play-icon"><path d="M8 5v14l11-7z"/></svg>
-                        <svg id="pauseIcon" viewBox="0 0 24 24" class="pause-icon" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                    </button>
-                    <button class="control-btn" onclick="playNext()"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
-                </div>
-                <div class="extra-controls">
-                    <button class="extra-btn" onclick="toggleRepeat()"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg><span>Repeat</span></button>
-                    <button class="extra-btn" onclick="stopAudio()"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>Stop</span></button>
-                </div>
-            </div>
+        data = json.loads(received_data)
+        if data.get('action') == 'share':
+            file_url = data.get('url')
+            title = data.get('title')
+            status_msg = update.message.reply_text("⏳ Sending file for sharing...")
             
-            <div class="new-music-section">
-                <h3 class="new-music-title">New Music</h3>
-                <div id="newMusicList">
-                    <div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px;">Loading...</div>
-                </div>
-            </div>
-        </div>
+            response = requests.get(file_url, timeout=60)
+            if response.status_code == 200:
+                temp_dir = tempfile.gettempdir()
+                temp_file = os.path.join(temp_dir, "share.mp3")
+                with open(temp_file, 'wb') as f:
+                    f.write(response.content)
+                with open(temp_file, 'rb') as f:
+                    # ارسال فایل به صورت Audio برای اینکه قابل فوروارد باشه
+                    update.message.reply_audio(f, title=title)
+                os.remove(temp_file)
+                status_msg.delete()
+            else:
+                status_msg.edit_text("❌ Error downloading file.")
+    except Exception as e:
+        logger.error(f"WebApp Data Error: {e}")
+        update.message.reply_text(f"❌ Error: {e}")
 
-        <div id="tab-search" class="tab-content">
-            <h3 style="margin-bottom: 20px; font-size: 22px; font-weight: 800;">Search & Categories</h3>
-            <div class="search-bar">
-                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input type="text" id="searchInput" placeholder="Search for songs..." onkeypress="handleSearch(event)">
-            </div>
-            <div id="searchResults"></div>
-            <div id="defaultCategories">
-                <div class="category-grid">
-                    <div class="category-card cat-trending" onclick="loadCategory('Trending')">Trending</div>
-                    <div class="category-card cat-rap" onclick="loadCategory('Rap')">Rap</div>
-                    <div class="category-card cat-pop" onclick="loadCategory('Pop')">Pop</div>
-                    <div class="category-card cat-hiphop" onclick="loadCategory('Hip-Hop')">Hip-Hop</div>
-                </div>
-            </div>
-        </div>
+def main():
+    # ⚠️ پورت Hiddify
+    request_kwargs = {'proxy_url': 'http://127.0.0.1:12334', 'connect_timeout': 30, 'read_timeout': 30}
+    updater = Updater(BOT_TOKEN, use_context=True, request_kwargs=request_kwargs)
+    dp = updater.dispatcher
+    
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CommandHandler("playlist", my_playlist))
+    dp.add_handler(MessageHandler(Filters.audio | Filters.voice | Filters.document, handle_audio))
+    dp.add_handler(MessageHandler(Filters.status_update.web_app_data, handle_web_app_data))
+    
+    logger.info("Bot is running...")
+    updater.start_polling()
+    updater.idle()
 
-        <div id="tab-playlist" class="tab-content">
-            <h3 style="margin-bottom: 20px; font-size: 22px; font-weight: 800;">Your Playlist</h3>
-            <div id="userPlaylistList">
-                <div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">Send an MP3 to the bot to add it here!</div>
-            </div>
-        </div>
-
-        <div id="tab-earn" class="tab-content">
-            <h3 style="margin-bottom: 20px; font-size: 22px; font-weight: 800;">Earn SONG</h3>
-            <div class="glass-card" style="padding: 0;">
-                <div class="task-card">
-                    <div class="task-left">
-                        <div class="task-icon" style="background: #ff0000;"><svg viewBox="0 0 24 24" style="fill:white; width:24px;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg></div>
-                        <div class="item-details"><span class="item-name">Subscribe on YouTube</span><span class="task-reward">+500 SONG</span></div>
-                    </div>
-                    <button class="action-btn" data-task="youtube" onclick="startTask('youtube', 500)">Start</button>
-                </div>
-                <div class="task-card">
-                    <div class="task-left">
-                        <div class="task-icon" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);"><svg viewBox="0 0 24 24" style="fill:white; width:24px;"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg></div>
-                        <div class="item-details"><span class="item-name">Follow on Instagram</span><span class="task-reward">+300 SONG</span></div>
-                    </div>
-                    <button class="action-btn" data-task="instagram" onclick="startTask('instagram', 300)">Start</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="tab-profile" class="tab-content">
-            <div class="profile-top">
-                <h2>Profile</h2>
-                <div class="gem-counter">0 💎</div>
-            </div>
-            <div class="profile-main-card">
-                <div class="user-info-card">
-                    <img src="https://i.pravatar.cc/100?img=11" class="avatar-sm">
-                    <div>
-                        <div style="font-weight: 700; font-size: 15px;">MiCroobe</div>
-                        <div style="font-size: 12px; color: var(--text-muted);">Connect Wallet...</div>
-                    </div>
-                </div>
-                <div class="wallet-card">
-                    <div class="wallet-top"><span id="profileBalance">⚡ 0</span></div>
-                    <div class="wallet-bottom"><span>💎 0.00</span></div>
-                </div>
-            </div>
-
-            <div class="menu-btn-row">
-                <div class="menu-btn"><span>News</span><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></div>
-                <div class="menu-btn"><span>Twitter</span><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></div>
-            </div>
-            <div class="menu-btn" style="margin-bottom: 20px;"><span>Support</span><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></div>
-
-            <div class="referral-section">
-                <h3>Referrals</h3>
-                <div class="referral-row">
-                    <span>Invited friends</span>
-                    <span>1 <svg viewBox="0 0 24 24" style="width:16px; fill:var(--text-muted); vertical-align:middle;"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></span>
-                </div>
-            </div>
-
-            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-                <div class="earn-card" style="flex: 1;">
-                    <h4>You earn</h4>
-                    <div class="big-text">10%</div>
-                    <div class="small-text">from friends and their trading commission</div>
-                </div>
-                <div class="earn-card" style="flex: 1;">
-                    <h4>Reward</h4>
-                    <div class="big-text">~0 GRAM</div>
-                    <div class="small-text">Your reward for friends and their deals</div>
-                </div>
-            </div>
-
-            <button class="invite-btn">
-                <span>Invite friends</span>
-                <span>⚡ +25</span>
-            </button>
-        </div>
-    </div>
-
-    <div class="bottom-nav">
-        <div class="nav-item active" onclick="switchTab('home', this)">
-            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span>
-        </div>
-        <div class="nav-item" onclick="switchTab('search', this)">
-            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>Search</span>
-        </div>
-        <div class="nav-item" onclick="switchTab('playlist', this)">
-            <svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg><span>Playlist</span>
-        </div>
-        <div class="nav-item" onclick="switchTab('earn', this)">
-            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/></svg><span>Earn</span>
-        </div>
-        <div class="nav-item" onclick="switchTab('profile', this)">
-            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span>
-        </div>
-    </div>
-
-    <script>
-        const API_URL = "https://songgram-apii.onrender.com";
-        
-        let currentPlaylist = [];
-        let currentIndex = 0;
-        let isPlaying = false;
-        let isRepeat = false;
-        let currentUserId = null;
-
-        const audio = document.getElementById('audioPlayer');
-
-        function switchTab(tabId, element) {
-            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-            document.getElementById('tab-' + tabId).classList.add('active');
-            if (element) {
-                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-                element.classList.add('active');
-            }
-        }
-
-        function toggleMenu() { document.getElementById('sideMenu').classList.toggle('open'); }
-
-        async function loadNewMusic() {
-            try {
-                const res = await fetch(`${API_URL}/trending`);
-                const data = await res.json();
-                if (data.error) throw new Error(data.error);
-                currentPlaylist = data.results;
-                renderList(data.results, 'newMusicList');
-            } catch (e) { 
-                document.getElementById('newMusicList').innerHTML = `<div style="text-align:center; color:red;">${e.message}</div>`;
-            }
-        }
-
-        function renderList(songs, containerId) {
-            const container = document.getElementById(containerId);
-            container.innerHTML = '';
-            if (!songs || songs.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color: #888; padding: 20px;">No results found.</div>';
-                return;
-            }
-
-            songs.forEach((song, index) => {
-                const div = document.createElement('div');
-                div.className = 'list-item';
-                div.onclick = () => playSong(songs, index);
-                div.innerHTML = `
-                    <div class="item-info">
-                        <div class="item-art"><img src="${song.cover}" alt="Cover" onerror="this.src='https://via.placeholder.com/50'"></div>
-                        <div class="item-details">
-                            <span class="item-name">${song.title}</span>
-                            <span class="item-sub">${song.artist}</span>
-                        </div>
-                    </div>
-                    <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        function playSong(playlist, index) {
-            currentPlaylist = playlist;
-            currentIndex = index;
-            const song = playlist[index];
-
-            if (!song.preview) {
-                alert("Sorry, no preview available for this song.");
-                return;
-            }
-
-            audio.src = song.preview;
-            audio.play().then(() => {
-                isPlaying = true;
-                updatePlayerUI(song);
-                document.getElementById('playIcon').style.display = 'none';
-                document.getElementById('pauseIcon').style.display = 'block';
-            }).catch(e => {
-                console.error("Playback error:", e);
-                alert("Error playing track.");
-            });
-        }
-
-        function togglePlay() {
-            if (!audio.src) return;
-            if (isPlaying) {
-                audio.pause();
-                isPlaying = false;
-                document.getElementById('playIcon').style.display = 'block';
-                document.getElementById('pauseIcon').style.display = 'none';
-            } else {
-                audio.play();
-                isPlaying = true;
-                document.getElementById('playIcon').style.display = 'none';
-                document.getElementById('pauseIcon').style.display = 'block';
-            }
-        }
-
-        function playNext() {
-            if (currentPlaylist.length === 0) return;
-            let nextIndex = currentIndex + 1;
-            if (nextIndex >= currentPlaylist.length) nextIndex = 0;
-            playSong(currentPlaylist, nextIndex);
-        }
-
-        function playPrev() {
-            if (currentPlaylist.length === 0) return;
-            let prevIndex = currentIndex - 1;
-            if (prevIndex < 0) prevIndex = currentPlaylist.length - 1;
-            playSong(currentPlaylist, prevIndex);
-        }
-
-        function stopAudio() {
-            audio.pause();
-            audio.currentTime = 0;
-            isPlaying = false;
-            document.getElementById('playIcon').style.display = 'block';
-            document.getElementById('pauseIcon').style.display = 'none';
-        }
-
-        function toggleRepeat() {
-            isRepeat = !isRepeat;
-            alert("Repeat mode: " + (isRepeat ? "ON" : "OFF"));
-        }
-
-        function updatePlayerUI(song) {
-            document.getElementById('currentCover').src = song.cover;
-            document.getElementById('currentTitle').innerText = song.title;
-            document.getElementById('currentArtist').innerText = song.artist;
-        }
-
-        audio.addEventListener('ended', () => {
-            if (isRepeat) {
-                audio.currentTime = 0;
-                audio.play();
-            } else {
-                playNext();
-            }
-        });
-
-        audio.addEventListener('timeupdate', () => {
-            if (!audio.duration) return;
-            const percent = (audio.currentTime / audio.duration) * 100;
-            document.getElementById('progressFill').style.width = percent + '%';
-            
-            const curMins = Math.floor(audio.currentTime / 60);
-            const curSecs = Math.floor(audio.currentTime % 60);
-            document.getElementById('currentTime').innerText = `${curMins}:${curSecs.toString().padStart(2, '0')}`;
-            
-            const durMins = Math.floor(audio.duration / 60);
-            const durSecs = Math.floor(audio.duration % 60);
-            document.getElementById('totalTime').innerText = `${durMins}:${durSecs.toString().padStart(2, '0')}`;
-        });
-
-        async function handleSearch(event) {
-            if (event.key === 'Enter') {
-                const query = document.getElementById('searchInput').value;
-                if (!query) return;
-                document.getElementById('defaultCategories').style.display = 'none';
-                const resultsDiv = document.getElementById('searchResults');
-                resultsDiv.innerHTML = '<div style="text-align:center; padding:20px;">Searching...</div>';
-                try {
-                    const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`);
-                    const data = await res.json();
-                    if (data.error) {
-                        resultsDiv.innerHTML = `<div style="text-align:center; color:red; padding:20px;">${data.error}</div>`;
-                    } else {
-                        renderList(data.results, 'searchResults');
-                    }
-                } catch (e) { 
-                    resultsDiv.innerHTML = '<div style="text-align:center; color:red; padding:20px;">Search failed.</div>';
-                }
-            }
-        }
-
-        function loadCategory(category) {
-            document.getElementById('searchInput').value = category;
-            document.getElementById('defaultCategories').style.display = 'none';
-            document.getElementById('searchResults').innerHTML = '<div style="text-align:center; padding:20px;">Loading...</div>';
-            fetch(`${API_URL}/search?q=${encodeURIComponent(category)}`)
-                .then(res => res.json())
-                .then(data => renderList(data.results, 'searchResults'))
-                .catch(e => console.error(e));
-        }
-
-        // پروفایل و تسک‌ها
-        async function loadProfile(userId) {
-            try {
-                const res = await fetch(`${API_URL}/user_profile?user_id=${userId}`);
-                const data = await res.json();
-                
-                document.getElementById('profileBalance').innerText = `⚡ ${data.balance}`;
-                
-                data.completed_tasks.forEach(taskId => {
-                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
-                    if (taskBtn) {
-                        taskBtn.innerText = "Done ✅";
-                        taskBtn.disabled = true;
-                    }
-                });
-            } catch (e) { console.error("Error loading profile:", e); }
-        }
-
-        async function startTask(taskId, reward) {
-            if (!currentUserId) {
-                alert("Please open the mini app via the bot first.");
-                return;
-            }
-            
-            if (taskId === 'youtube') window.open('https://youtube.com', '_blank');
-            else if (taskId === 'instagram') window.open('https://instagram.com', '_blank');
-            
-            try {
-                const res = await fetch(`${API_URL}/complete_task?user_id=${currentUserId}&task_id=${taskId}&reward=${reward}`, { method: 'POST' });
-                const data = await res.json();
-                
-                if (data.status === 'success') {
-                    document.getElementById('profileBalance').innerText = `⚡ ${data.new_balance}`;
-                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
-                    if (taskBtn) {
-                        taskBtn.innerText = "Done ✅";
-                        taskBtn.disabled = true;
-                    }
-                }
-            } catch (e) { console.error("Error completing task:", e); }
-        }
-
-        async function loadUserPlaylist(userId) {
-            try {
-                const res = await fetch(`${API_URL}/user_playlist?user_id=${userId}`);
-                const data = await res.json();
-                
-                const playlistContainer = document.getElementById('userPlaylistList');
-                if (data.results.length === 0) {
-                    playlistContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">You have no songs yet. Send an MP3 to the bot!</div>';
-                    return;
-                }
-                
-                playlistContainer.innerHTML = '';
-                data.results.forEach((song, index) => {
-                    const div = document.createElement('div');
-                    div.className = 'list-item';
-                    // 🔴 دکمه پخش
-                    div.onclick = () => {
-                        if (song.file_url) {
-                            audio.src = API_URL + song.file_url;
-                            audio.play().then(() => {
-                                isPlaying = true;
-                                document.getElementById('currentTitle').innerText = song.title;
-                                document.getElementById('currentArtist').innerText = "Your Playlist";
-                                document.getElementById('playIcon').style.display = 'none';
-                                document.getElementById('pauseIcon').style.display = 'block';
-                                switchTab('home', document.querySelectorAll('.nav-item')[0]);
-                            }).catch(e => alert("Error playing track."));
-                        }
-                    };
-                    
-                    // 🔴 دکمه پلی و سه نقطه
-                    div.innerHTML = `
-                        <div class="item-info">
-                            <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
-                            <div class="item-details">
-                                <span class="item-name">${song.title}</span>
-                                <span class="item-sub">Tap to play</span>
-                            </div>
-                        </div>
-                        <div class="item-actions">
-                            <button class="play-icon-btn" onclick="event.stopPropagation(); playSong(${index})">
-                                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                            </button>
-                            <div class="menu-container">
-                                <button class="menu-btn-dots" onclick="toggleDropdown(event, ${song.id})">⋮</button>
-                                <div class="dropdown-menu" id="dropdown-${song.id}">
-                                    <div class="dropdown-item" onclick="sendToTelegram(event, '${song.file_url}')">
-                                        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                                        Send to Telegram
-                                    </div>
-                                    <div class="dropdown-item danger" onclick="deleteSong(event, ${song.id})">
-                                        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                                        Delete
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    playlistContainer.appendChild(div);
-                });
-            } catch (e) { 
-                console.error("Error loading user playlist:", e);
-            }
-        }
-
-        // 🔴 توابع منوی سه نقطه
-        function toggleDropdown(event, songId) {
-            event.stopPropagation();
-            const dropdown = document.getElementById(`dropdown-${songId}`);
-            document.querySelectorAll('.dropdown-menu').forEach(menu => {
-                if (menu.id !== `dropdown-${songId}`) menu.classList.remove('show');
-            });
-            dropdown.classList.toggle('show');
-        }
-
-        // 🔴 تابع ارسال به تلگرام (برای ذخیره در مدیریت فایل)
-        async function sendToTelegram(event, fileUrl) {
-            event.stopPropagation();
-            if (!fileUrl) return;
-
-            const fullUrl = API_URL + fileUrl;
-            
-            if (window.Telegram && window.Telegram.WebApp) {
-                window.Telegram.WebApp.sendData(JSON.stringify({
-                    action: 'download',
-                    url: fullUrl
-                }));
-                window.Telegram.WebApp.close();
-            } else {
-                window.open(fullUrl, '_blank');
-            }
-        }
-
-        // 🔴 تابع حذف
-        async function deleteSong(event, songId) {
-            event.stopPropagation();
-            
-            if (!confirm("Are you sure?")) return;
-            
-            try {
-                const res = await fetch(`${API_URL}/delete_song/${songId}?user_id=${currentUserId}`, {
-                    method: 'DELETE'
-                });
-                const data = await res.json();
-                
-                if (data.status === 'deleted') {
-                    loadUserPlaylist(currentUserId);
-                }
-            } catch (e) {
-                alert("Error deleting song.");
-            }
-        }
-
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
-        });
-
-        window.onload = () => {
-            if (window.Telegram && window.Telegram.WebApp) {
-                window.Telegram.WebApp.expand();
-                if (window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
-                    currentUserId = window.Telegram.WebApp.initDataUnsafe.user.id;
-                }
-            }
-            
-            if (!currentUserId) {
-                const urlParams = new URLSearchParams(window.location.search);
-                currentUserId = urlParams.get('user_id');
-            }
-            
-            if (currentUserId) {
-                loadUserPlaylist(currentUserId);
-                loadProfile(currentUserId);
-            }
-            
-            loadNewMusic();
-        };
-    </script>
-</body>
-</html>
+if __name__ == '__main__':
+    main()
