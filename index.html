@@ -567,11 +567,18 @@
         window.onload = () => {
             if (window.Telegram && window.Telegram.WebApp) {
                 window.Telegram.WebApp.expand();
+                
+                // 🔴 گرفتن آیدی کاربر مستقیماً از تلگرام
+                if (window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+                    currentUserId = window.Telegram.WebApp.initDataUnsafe.user.id;
+                }
             }
             
-            // 🔴 استخراج user_id از URL
-            const urlParams = new URLSearchParams(window.location.search);
-            currentUserId = urlParams.get('user_id');
+            // اگه تلگرام آیدی نداد، از URL بخون (برای تست توی مرورگر)
+            if (!currentUserId) {
+                const urlParams = new URLSearchParams(window.location.search);
+                currentUserId = urlParams.get('user_id');
+            }
             
             if (currentUserId) {
                 loadUserPlaylist(currentUserId);
