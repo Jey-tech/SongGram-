@@ -326,4 +326,373 @@
             <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>Search</span>
         </div>
         <div class="nav-item" onclick="switchTab('playlist', this)">
-            <svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg><span>Playlist</span
+            <svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg><span>Playlist</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('earn', this)">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/></svg><span>Earn</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('profile', this)">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://songgram-apii.onrender.com";
+        
+        let currentPlaylist = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let isRepeat = false;
+        let currentUserId = null;
+
+        const audio = document.getElementById('audioPlayer');
+
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+            if (element) {
+                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+                element.classList.add('active');
+            }
+        }
+
+        function toggleMenu() { document.getElementById('sideMenu').classList.toggle('open'); }
+
+        async function loadNewMusic() {
+            try {
+                const res = await fetch(`${API_URL}/trending`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                currentPlaylist = data.results;
+                renderList(data.results, 'newMusicList');
+            } catch (e) { 
+                document.getElementById('newMusicList').innerHTML = `<div style="text-align:center; color:red;">${e.message}</div>`;
+            }
+        }
+
+        function renderList(songs, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            if (!songs || songs.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color: #888; padding: 20px;">No results found.</div>';
+                return;
+            }
+
+            songs.forEach((song, index) => {
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.onclick = () => playSong(songs, index);
+                div.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-art"><img src="${song.cover}" alt="Cover" onerror="this.src='https://via.placeholder.com/50'"></div>
+                        <div class="item-details">
+                            <span class="item-name">${song.title}</span>
+                            <span class="item-sub">${song.artist}</span>
+                        </div>
+                    </div>
+                    <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function playSong(playlist, index) {
+            currentPlaylist = playlist;
+            currentIndex = index;
+            const song = playlist[index];
+
+            if (!song.preview) {
+                alert("Sorry, no preview available for this song.");
+                return;
+            }
+
+            audio.src = song.preview;
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayerUI(song);
+                document.getElementById('playIcon').style.display = 'none';
+                document.getElementById('pauseIcon').style.display = 'block';
+            }).catch(e => {
+                console.error("Playback error:", e);
+                alert("Error playing track.");
+            });
+        }
+
+        function togglePlay() {
+            if (!audio.src) return;
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                document.getElementById('playIcon').style.display = 'block';
+                document.getElementById('pauseIcon').style.display = 'none';
+            } else {
+                audio.play();
+                isPlaying = true;
+                document.getElementById('playIcon').style.display = 'none';
+                document.getElementById('pauseIcon').style.display = 'block';
+            }
+        }
+
+        function playNext() {
+            if (currentPlaylist.length === 0) return;
+            let nextIndex = currentIndex + 1;
+            if (nextIndex >= currentPlaylist.length) nextIndex = 0;
+            playSong(currentPlaylist, nextIndex);
+        }
+
+        function playPrev() {
+            if (currentPlaylist.length === 0) return;
+            let prevIndex = currentIndex - 1;
+            if (prevIndex < 0) prevIndex = currentPlaylist.length - 1;
+            playSong(currentPlaylist, prevIndex);
+        }
+
+        function stopAudio() {
+            audio.pause();
+            audio.currentTime = 0;
+            isPlaying = false;
+            document.getElementById('playIcon').style.display = 'block';
+            document.getElementById('pauseIcon').style.display = 'none';
+        }
+
+        function toggleRepeat() {
+            isRepeat = !isRepeat;
+            alert("Repeat mode: " + (isRepeat ? "ON" : "OFF"));
+        }
+
+        function updatePlayerUI(song) {
+            document.getElementById('currentCover').src = song.cover;
+            document.getElementById('currentTitle').innerText = song.title;
+            document.getElementById('currentArtist').innerText = song.artist;
+        }
+
+        audio.addEventListener('ended', () => {
+            if (isRepeat) {
+                audio.currentTime = 0;
+                audio.play();
+            } else {
+                playNext();
+            }
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (!audio.duration) return;
+            const percent = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('progressFill').style.width = percent + '%';
+            
+            const curMins = Math.floor(audio.currentTime / 60);
+            const curSecs = Math.floor(audio.currentTime % 60);
+            document.getElementById('currentTime').innerText = `${curMins}:${curSecs.toString().padStart(2, '0')}`;
+            
+            const durMins = Math.floor(audio.duration / 60);
+            const durSecs = Math.floor(audio.duration % 60);
+            document.getElementById('totalTime').innerText = `${durMins}:${durSecs.toString().padStart(2, '0')}`;
+        });
+
+        async function handleSearch(event) {
+            if (event.key === 'Enter') {
+                const query = document.getElementById('searchInput').value;
+                if (!query) return;
+                document.getElementById('defaultCategories').style.display = 'none';
+                const resultsDiv = document.getElementById('searchResults');
+                resultsDiv.innerHTML = '<div style="text-align:center; padding:20px;">Searching...</div>';
+                try {
+                    const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`);
+                    const data = await res.json();
+                    if (data.error) {
+                        resultsDiv.innerHTML = `<div style="text-align:center; color:red; padding:20px;">${data.error}</div>`;
+                    } else {
+                        renderList(data.results, 'searchResults');
+                    }
+                } catch (e) { 
+                    resultsDiv.innerHTML = '<div style="text-align:center; color:red; padding:20px;">Search failed.</div>';
+                }
+            }
+        }
+
+        function loadCategory(category) {
+            document.getElementById('searchInput').value = category;
+            document.getElementById('defaultCategories').style.display = 'none';
+            document.getElementById('searchResults').innerHTML = '<div style="text-align:center; padding:20px;">Loading...</div>';
+            fetch(`${API_URL}/search?q=${encodeURIComponent(category)}`)
+                .then(res => res.json())
+                .then(data => renderList(data.results, 'searchResults'))
+                .catch(e => console.error(e));
+        }
+
+        // پروفایل و تسک‌ها
+        async function loadProfile(userId) {
+            try {
+                const res = await fetch(`${API_URL}/user_profile?user_id=${userId}`);
+                const data = await res.json();
+                
+                document.getElementById('profileBalance').innerText = `⚡ ${data.balance}`;
+                
+                data.completed_tasks.forEach(taskId => {
+                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
+                    if (taskBtn) {
+                        taskBtn.innerText = "Done ✅";
+                        taskBtn.disabled = true;
+                    }
+                });
+            } catch (e) { console.error("Error loading profile:", e); }
+        }
+
+        async function startTask(taskId, reward) {
+            if (!currentUserId) {
+                alert("Please open the mini app via the bot first.");
+                return;
+            }
+            
+            if (taskId === 'youtube') window.open('https://youtube.com', '_blank');
+            else if (taskId === 'instagram') window.open('https://instagram.com', '_blank');
+            
+            try {
+                const res = await fetch(`${API_URL}/complete_task?user_id=${currentUserId}&task_id=${taskId}&reward=${reward}`, { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    document.getElementById('profileBalance').innerText = `⚡ ${data.new_balance}`;
+                    const taskBtn = document.querySelector(`.action-btn[data-task="${taskId}"]`);
+                    if (taskBtn) {
+                        taskBtn.innerText = "Done ✅";
+                        taskBtn.disabled = true;
+                    }
+                }
+            } catch (e) { console.error("Error completing task:", e); }
+        }
+
+        async function loadUserPlaylist(userId) {
+            try {
+                const res = await fetch(`${API_URL}/user_playlist?user_id=${userId}`);
+                const data = await res.json();
+                
+                const playlistContainer = document.getElementById('userPlaylistList');
+                if (data.results.length === 0) {
+                    playlistContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 14px;">You have no songs yet. Send an MP3 to the bot!</div>';
+                    return;
+                }
+                
+                playlistContainer.innerHTML = '';
+                data.results.forEach((song, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    // 🔴 دکمه پخش
+                    div.onclick = () => {
+                        if (song.file_url) {
+                            audio.src = API_URL + song.file_url;
+                            audio.play().then(() => {
+                                isPlaying = true;
+                                document.getElementById('currentTitle').innerText = song.title;
+                                document.getElementById('currentArtist').innerText = "Your Playlist";
+                                document.getElementById('playIcon').style.display = 'none';
+                                document.getElementById('pauseIcon').style.display = 'block';
+                                switchTab('home', document.querySelectorAll('.nav-item')[0]);
+                            }).catch(e => alert("Error playing track."));
+                        }
+                    };
+                    
+                    // 🔴 دکمه پلی و سه نقطه
+                    div.innerHTML = `
+                        <div class="item-info">
+                            <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
+                            <div class="item-details">
+                                <span class="item-name">${song.title}</span>
+                                <span class="item-sub">Tap to play</span>
+                            </div>
+                        </div>
+                        <div class="item-actions">
+                            <button class="play-icon-btn" onclick="event.stopPropagation(); playSong(${index})">
+                                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </button>
+                            <div class="menu-container">
+                                <button class="menu-btn-dots" onclick="toggleDropdown(event, ${song.id})">⋮</button>
+                                <div class="dropdown-menu" id="dropdown-${song.id}">
+                                    <div class="dropdown-item" onclick="downloadSong(event, '${song.file_url}')">
+                                        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                                        Download
+                                    </div>
+                                    <div class="dropdown-item danger" onclick="deleteSong(event, ${song.id})">
+                                        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                        Delete
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    playlistContainer.appendChild(div);
+                });
+            } catch (e) { 
+                console.error("Error loading user playlist:", e);
+            }
+        }
+
+        // 🔴 توابع منوی سه نقطه
+        function toggleDropdown(event, songId) {
+            event.stopPropagation();
+            const dropdown = document.getElementById(`dropdown-${songId}`);
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                if (menu.id !== `dropdown-${songId}`) menu.classList.remove('show');
+            });
+            dropdown.classList.toggle('show');
+        }
+
+        // 🔴 تابع دانلود
+        function downloadSong(event, fileUrl) {
+            event.stopPropagation();
+            if (!fileUrl) return;
+            const link = document.createElement('a');
+            link.href = API_URL + fileUrl;
+            link.download = fileUrl.split('/').pop();
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 🔴 تابع حذف
+        async function deleteSong(event, songId) {
+            event.stopPropagation();
+            
+            if (!confirm("Are you sure?")) return;
+            
+            try {
+                const res = await fetch(`${API_URL}/delete_song/${songId}?user_id=${currentUserId}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                
+                if (data.status === 'deleted') {
+                    loadUserPlaylist(currentUserId);
+                }
+            } catch (e) {
+                alert("Error deleting song.");
+            }
+        }
+
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+        });
+
+        window.onload = () => {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.expand();
+                if (window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+                    currentUserId = window.Telegram.WebApp.initDataUnsafe.user.id;
+                }
+            }
+            
+            if (!currentUserId) {
+                const urlParams = new URLSearchParams(window.location.search);
+                currentUserId = urlParams.get('user_id');
+            }
+            
+            if (currentUserId) {
+                loadUserPlaylist(currentUserId);
+                loadProfile(currentUserId);
+            }
+            
+            loadNewMusic();
+        };
+    </script>
+</body>
+</html>
