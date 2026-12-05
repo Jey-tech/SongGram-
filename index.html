@@ -66,7 +66,7 @@
         .extra-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
         .new-music-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
-        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 16px; background: var(--card-bg); margin-bottom: 8px; transition: 0.2s; cursor: pointer; }
+        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 16px; background: var(--card-bg); margin-bottom: 8px; transition: 0.2s; cursor: pointer; position: relative; }
         .list-item:active { background: rgba(255,255,255,0.08); }
         .item-info { display: flex; align-items: center; gap: 12px; }
         .item-art { width: 45px; height: 45px; border-radius: 12px; background: #2a2e3a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -76,9 +76,31 @@
         .item-name { font-weight: 600; font-size: 14px; }
         .item-sub { font-size: 12px; color: var(--text-muted); }
 
-        /* 🔴 دکمه حذف */
-        .delete-btn { background: none; border: none; color: #ff4a4a; padding: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .delete-btn svg { width: 20px; height: 20px; fill: currentColor; }
+        /* منوی سه نقطه */
+        .menu-container { position: relative; }
+        .menu-btn-dots { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 5px; font-size: 20px; font-weight: bold; }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            left: 0;
+            top: 100%;
+            background: #2a2e3a;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 5px 0;
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            min-width: 120px;
+        }
+        .dropdown-menu.show { display: block; }
+        .dropdown-item {
+            padding: 10px 15px;
+            display: flex; align-items: center; gap: 10px;
+            cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-main);
+        }
+        .dropdown-item:hover { background: rgba(255,255,255,0.05); }
+        .dropdown-item.danger { color: #ff4a4a; }
+        .dropdown-item svg { width: 16px; height: 16px; fill: currentColor; }
 
         .search-bar { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; margin-bottom: 20px; }
         .search-bar input { background: none; border: none; color: white; font-size: 15px; width: 100%; outline: none; margin-left: 10px; }
@@ -553,7 +575,7 @@
                         }
                     };
                     
-                    // 🔴 دکمه حذف
+                    // 🔴 منوی سه نقطه (دانلود و حذف)
                     div.innerHTML = `
                         <div class="item-info">
                             <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
@@ -562,9 +584,19 @@
                                 <span class="item-sub">Tap to play</span>
                             </div>
                         </div>
-                        <button class="delete-btn" onclick="deleteSong(event, ${song.id})">
-                            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                        </button>
+                        <div class="menu-container">
+                            <button class="menu-btn-dots" onclick="toggleDropdown(event, ${song.id})">⋮</button>
+                            <div class="dropdown-menu" id="dropdown-${song.id}">
+                                <div class="dropdown-item" onclick="downloadSong(event, '${song.file_url}')">
+                                    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                                    Download
+                                </div>
+                                <div class="dropdown-item danger" onclick="deleteSong(event, ${song.id})">
+                                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                    Delete
+                                </div>
+                            </div>
+                        </div>
                     `;
                     playlistContainer.appendChild(div);
                 });
@@ -573,9 +605,36 @@
             }
         }
 
-        // 🔴 تابع حذف آهنگ
+        // 🔴 توابع منوی سه نقطه
+        function toggleDropdown(event, songId) {
+            event.stopPropagation(); // جلوگیری از پخش آهنگ
+            const dropdown = document.getElementById(`dropdown-${songId}`);
+            // بستن بقیه منوها
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                if (menu.id !== `dropdown-${songId}`) menu.classList.remove('show');
+            });
+            dropdown.classList.toggle('show');
+        }
+
+        // 🔴 تابع دانلود
+        function downloadSong(event, fileUrl) {
+            event.stopPropagation();
+            if (!fileUrl) {
+                alert("File not found!");
+                return;
+            }
+            // باز کردن لینک دانلود
+            const link = document.createElement('a');
+            link.href = API_URL + fileUrl;
+            link.download = fileUrl.split('/').pop();
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 🔴 تابع حذف
         async function deleteSong(event, songId) {
-            event.stopPropagation(); // جلوگیری از پخش آهنگ وقتی روی دکمه حذف کلیک می‌شه
+            event.stopPropagation();
             
             if (!confirm("Are you sure you want to delete this song?")) return;
             
@@ -586,13 +645,17 @@
                 const data = await res.json();
                 
                 if (data.status === 'deleted') {
-                    // رفرش کردن پلی‌لیست
                     loadUserPlaylist(currentUserId);
                 }
             } catch (e) {
                 alert("Error deleting song.");
             }
         }
+
+        // بستن منوها با کلیک در جای دیگر
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+        });
 
         window.onload = () => {
             if (window.Telegram && window.Telegram.WebApp) {
