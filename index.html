@@ -539,12 +539,28 @@
                 data.results.forEach((song, index) => {
                     const div = document.createElement('div');
                     div.className = 'list-item';
+                    // 🔴 دکمه پخش رو به آهنگ‌های پلی‌لیست وصل می‌کنیم
+                    div.onclick = () => {
+                        if (song.file_url) {
+                            audio.src = API_URL + song.file_url;
+                            audio.play().then(() => {
+                                isPlaying = true;
+                                document.getElementById('currentTitle').innerText = song.title;
+                                document.getElementById('currentArtist').innerText = "Your Playlist";
+                                document.getElementById('playIcon').style.display = 'none';
+                                document.getElementById('pauseIcon').style.display = 'block';
+                                switchTab('home', document.querySelectorAll('.nav-item')[0]);
+                            }).catch(e => alert("Error playing track."));
+                        } else {
+                            alert("This song cannot be played directly in the mini app. Please send an MP3 to the bot to add a playable version.");
+                        }
+                    };
                     div.innerHTML = `
                         <div class="item-info">
                             <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
                             <div class="item-details">
                                 <span class="item-name">${song.title}</span>
-                                <span class="item-sub">Telegram Audio</span>
+                                <span class="item-sub">Tap to play</span>
                             </div>
                         </div>
                         <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
@@ -561,7 +577,6 @@
                 window.Telegram.WebApp.expand();
             }
             
-            // 🔴 استخراج user_id از URL
             const urlParams = new URLSearchParams(window.location.search);
             currentUserId = urlParams.get('user_id');
             
