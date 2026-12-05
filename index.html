@@ -31,13 +31,11 @@
             user-select: none;
         }
 
-        /* Header */
         .header { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; z-index: 10; }
         .header-logo { font-size: 24px; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
         .hamburger { background: none; border: none; color: white; cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card-bg); }
         .hamburger svg { width: 24px; height: 24px; fill: currentColor; }
 
-        /* Side Menu */
         .side-menu { position: fixed; top: 0; right: -250px; width: 250px; height: 100vh; background: #1c1c24; border-left: 1px solid var(--card-border); transition: right 0.3s ease; z-index: 1000; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
         .side-menu.open { right: 0; }
         .side-menu-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 12px; background: rgba(255,255,255,0.03); cursor: pointer; font-weight: 600; }
@@ -49,7 +47,6 @@
         .tab-content.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Player */
         .glass-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
         .player-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 15px; }
         .cover-art-img { width: 140px; height: 140px; border-radius: 20px; object-fit: cover; margin-bottom: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); background: #222; }
@@ -68,7 +65,6 @@
         .extra-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; }
         .extra-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
-        /* List */
         .new-music-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
         .list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 18px; background: var(--card-bg); margin-bottom: 10px; transition: 0.2s; cursor: pointer; }
         .list-item:active { background: rgba(255,255,255,0.08); }
@@ -79,7 +75,6 @@
         .item-name { font-weight: 600; font-size: 15px; }
         .item-sub { font-size: 13px; color: var(--text-muted); }
 
-        /* Search */
         .search-bar { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; margin-bottom: 20px; }
         .search-bar input { background: none; border: none; color: white; font-size: 15px; width: 100%; outline: none; margin-left: 10px; }
         .search-bar svg { width: 20px; height: 20px; fill: var(--text-muted); }
@@ -90,7 +85,6 @@
         .cat-pop { background: linear-gradient(135deg, #00b4db, #0083b0); }
         .cat-hiphop { background: linear-gradient(135deg, #f12711, #f5af19); }
 
-        /* Earn */
         .task-card { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--card-border); }
         .task-card:last-child { border-bottom: none; }
         .task-left { display: flex; align-items: center; gap: 15px; }
@@ -100,7 +94,6 @@
         .action-btn:active { transform: scale(0.95); }
         .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
 
-        /* Profile */
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .profile-top h2 { font-size: 22px; font-weight: 800; }
         .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
@@ -122,7 +115,6 @@
         .earn-card .small-text { font-size: 12px; color: var(--text-muted); }
         .invite-btn { width: 100%; background: var(--purple); color: white; border: none; padding: 15px; border-radius: 15px; font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
 
-        /* Bottom Nav */
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1c24; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 12px 5px; z-index: 100; }
         .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; width: 20%; }
         .nav-item.active { color: var(--accent); transform: translateY(-4px); }
@@ -577,6 +569,7 @@
                 window.Telegram.WebApp.expand();
             }
             
+            // 🔴 استخراج user_id از URL
             const urlParams = new URLSearchParams(window.location.search);
             currentUserId = urlParams.get('user_id');
             
