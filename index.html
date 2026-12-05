@@ -65,41 +65,21 @@
         .extra-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; }
         .extra-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
-        /* 🌟 استایل لیست آهنگ‌ها (کوچیک‌تر و با عکس) 🌟 */
-        .list-item { 
-            display: flex; 
-            align-items: center; 
-            justify-content: space-between; 
-            padding: 8px 12px; /* پدینگ کمتر */
-            border-radius: 16px; 
-            background: var(--card-bg); 
-            margin-bottom: 8px; /* فاصله کمتر */
-            transition: 0.2s; 
-            cursor: pointer; 
-        }
+        .new-music-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
+        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 16px; background: var(--card-bg); margin-bottom: 8px; transition: 0.2s; cursor: pointer; }
         .list-item:active { background: rgba(255,255,255,0.08); }
-        
         .item-info { display: flex; align-items: center; gap: 12px; }
-        
-        /* عکس کاور آهنگ */
-        .item-art { 
-            width: 45px; /* سایز کوچیک‌تر */
-            height: 45px; 
-            border-radius: 12px; 
-            background: #2a2e3a; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            overflow: hidden; 
-        }
+        .item-art { width: 45px; height: 45px; border-radius: 12px; background: #2a2e3a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .item-art img { width: 100%; height: 100%; object-fit: cover; }
-        .item-art svg { width: 24px; height: 24px; fill: var(--text-muted); } /* آیکون موزیک پیش‌فرض */
-        
+        .item-art svg { width: 24px; height: 24px; fill: var(--text-muted); }
         .item-details { display: flex; flex-direction: column; }
-        .item-name { font-weight: 600; font-size: 14px; } /* فونت کوچیک‌تر */
+        .item-name { font-weight: 600; font-size: 14px; }
         .item-sub { font-size: 12px; color: var(--text-muted); }
 
-        /* بقیه استایل‌ها (بدون تغییر) */
+        /* 🔴 دکمه حذف */
+        .delete-btn { background: none; border: none; color: #ff4a4a; padding: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .delete-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
         .search-bar { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; margin-bottom: 20px; }
         .search-bar input { background: none; border: none; color: white; font-size: 15px; width: 100%; outline: none; margin-left: 10px; }
         .search-bar svg { width: 20px; height: 20px; fill: var(--text-muted); }
@@ -109,6 +89,7 @@
         .cat-rap { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
         .cat-pop { background: linear-gradient(135deg, #00b4db, #0083b0); }
         .cat-hiphop { background: linear-gradient(135deg, #f12711, #f5af19); }
+
         .task-card { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--card-border); }
         .task-card:last-child { border-bottom: none; }
         .task-left { display: flex; align-items: center; gap: 15px; }
@@ -117,6 +98,7 @@
         .action-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: 0.2s; }
         .action-btn:active { transform: scale(0.95); }
         .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
+
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .profile-top h2 { font-size: 22px; font-weight: 800; }
         .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
@@ -137,6 +119,7 @@
         .earn-card .big-text { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
         .earn-card .small-text { font-size: 12px; color: var(--text-muted); }
         .invite-btn { width: 100%; background: var(--purple); color: white; border: none; padding: 15px; border-radius: 15px; font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1c24; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 12px 5px; z-index: 100; }
         .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; width: 20%; }
         .nav-item.active { color: var(--accent); transform: translateY(-4px); }
@@ -569,6 +552,8 @@
                             alert("This song cannot be played directly in the mini app. Please send an MP3 to the bot to add a playable version.");
                         }
                     };
+                    
+                    // 🔴 دکمه حذف
                     div.innerHTML = `
                         <div class="item-info">
                             <div class="item-art"><svg viewBox="0 0 24 24" style="fill:#fff; width:20px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>
@@ -577,12 +562,35 @@
                                 <span class="item-sub">Tap to play</span>
                             </div>
                         </div>
-                        <svg viewBox="0 0 24 24" style="width:24px; fill: #666;"><path d="M8 5v14l11-7z"/></svg>
+                        <button class="delete-btn" onclick="deleteSong(event, ${song.id})">
+                            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        </button>
                     `;
                     playlistContainer.appendChild(div);
                 });
             } catch (e) { 
                 console.error("Error loading user playlist:", e);
+            }
+        }
+
+        // 🔴 تابع حذف آهنگ
+        async function deleteSong(event, songId) {
+            event.stopPropagation(); // جلوگیری از پخش آهنگ وقتی روی دکمه حذف کلیک می‌شه
+            
+            if (!confirm("Are you sure you want to delete this song?")) return;
+            
+            try {
+                const res = await fetch(`${API_URL}/delete_song/${songId}?user_id=${currentUserId}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                
+                if (data.status === 'deleted') {
+                    // رفرش کردن پلی‌لیست
+                    loadUserPlaylist(currentUserId);
+                }
+            } catch (e) {
+                alert("Error deleting song.");
             }
         }
 
