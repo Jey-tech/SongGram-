@@ -65,16 +65,41 @@
         .extra-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; }
         .extra-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
-        .new-music-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
-        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 18px; background: var(--card-bg); margin-bottom: 10px; transition: 0.2s; cursor: pointer; }
+        /* 🌟 استایل لیست آهنگ‌ها (کوچیک‌تر و با عکس) 🌟 */
+        .list-item { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 8px 12px; /* پدینگ کمتر */
+            border-radius: 16px; 
+            background: var(--card-bg); 
+            margin-bottom: 8px; /* فاصله کمتر */
+            transition: 0.2s; 
+            cursor: pointer; 
+        }
         .list-item:active { background: rgba(255,255,255,0.08); }
-        .item-info { display: flex; align-items: center; gap: 15px; }
-        .item-art { width: 50px; height: 50px; border-radius: 14px; background: #2a2e3a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        
+        .item-info { display: flex; align-items: center; gap: 12px; }
+        
+        /* عکس کاور آهنگ */
+        .item-art { 
+            width: 45px; /* سایز کوچیک‌تر */
+            height: 45px; 
+            border-radius: 12px; 
+            background: #2a2e3a; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            overflow: hidden; 
+        }
         .item-art img { width: 100%; height: 100%; object-fit: cover; }
+        .item-art svg { width: 24px; height: 24px; fill: var(--text-muted); } /* آیکون موزیک پیش‌فرض */
+        
         .item-details { display: flex; flex-direction: column; }
-        .item-name { font-weight: 600; font-size: 15px; }
-        .item-sub { font-size: 13px; color: var(--text-muted); }
+        .item-name { font-weight: 600; font-size: 14px; } /* فونت کوچیک‌تر */
+        .item-sub { font-size: 12px; color: var(--text-muted); }
 
+        /* بقیه استایل‌ها (بدون تغییر) */
         .search-bar { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 15px; padding: 12px 15px; margin-bottom: 20px; }
         .search-bar input { background: none; border: none; color: white; font-size: 15px; width: 100%; outline: none; margin-left: 10px; }
         .search-bar svg { width: 20px; height: 20px; fill: var(--text-muted); }
@@ -84,7 +109,6 @@
         .cat-rap { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
         .cat-pop { background: linear-gradient(135deg, #00b4db, #0083b0); }
         .cat-hiphop { background: linear-gradient(135deg, #f12711, #f5af19); }
-
         .task-card { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--card-border); }
         .task-card:last-child { border-bottom: none; }
         .task-left { display: flex; align-items: center; gap: 15px; }
@@ -93,7 +117,6 @@
         .action-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 14px; transition: 0.2s; }
         .action-btn:active { transform: scale(0.95); }
         .action-btn:disabled { background: #333 !important; cursor: not-allowed; color: #666; }
-
         .profile-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .profile-top h2 { font-size: 22px; font-weight: 800; }
         .gem-counter { background: var(--card-bg); border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; }
@@ -114,7 +137,6 @@
         .earn-card .big-text { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
         .earn-card .small-text { font-size: 12px; color: var(--text-muted); }
         .invite-btn { width: 100%; background: var(--purple); color: white; border: none; padding: 15px; border-radius: 15px; font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1c24; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 12px 5px; z-index: 100; }
         .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; width: 20%; }
         .nav-item.active { color: var(--accent); transform: translateY(-4px); }
